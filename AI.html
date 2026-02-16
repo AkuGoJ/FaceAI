@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>AI Face Reaction Scorer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script defer src="https://cdn.jsdelivr.net/npm/face-api.js"></script>
+
+<style>
+body{
+    margin:0;
+    font-family:'Segoe UI',sans-serif;
+    background:linear-gradient(135deg,#1e3c72,#2a5298);
+    color:white;
+    text-align:center;
+}
+h1{
+    margin-top:20px;
+}
+video{
+    border-radius:15px;
+    margin-top:20px;
+    box-shadow:0 0 20px rgba(0,0,0,0.5);
+}
+.score{
+    font-size:30px;
+    margin-top:20px;
+    font-weight:bold;
+}
+.status{
+    margin-top:10px;
+    font-size:18px;
+}
+button{
+    padding:10px 20px;
+    border:none;
+    border-radius:8px;
+    background:#ff9800;
+    color:white;
+    font-size:16px;
+    cursor:pointer;
+}
+button:hover{
+    background:#e68900;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🎭 AI Face Reaction Scorer</h1>
+<button onclick="startVideo()">Start Camera</button>
+
+<br>
+<video id="video" width="400" height="300" autoplay muted></video>
+
+<div class="status" id="emotion">Emotion: Detecting...</div>
+<div class="score" id="score">Score: 0</div>
+
+<script>
+const video = document.getElementById('video')
+let totalScore = 0
+
+async function startVideo() {
+    await Promise.all([
+        faceapi.nets.tinyFaceDetector.loadFromUri('https://cdn.jsdelivr.net/npm/face-api.js/weights'),
+        faceapi.nets.faceExpressionNet.loadFromUri('https://cdn.jsdelivr.net/npm/face-api.js/weights')
+    ])
+
+    navigator.mediaDevices.getUserMedia({ video: {} })
+        .then(stream => {
+            video.srcObject = stream
+        })
+}
+
+video.addEventListener('play', () => {
+    setInterval(async () => {
+        const detections = await faceapi
+            .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions())
+            .withFaceExpressions()
+
+        if (detections && detections.expressions) {
+            const exp = detections.expressions
+            const happyScore = exp.happy
+
+            let emotionText = "Neutral"
+            let points = 0
+
+            if (happyScore > 0.7) {
+                emotionText = "Very Happy 😄"
+                points = 10
+            } else if (happyScore > 0.4) {
+                emotionText = "Happy 🙂"
+                points = 5
+            } else if (exp.neutral > 0.5) {
+                emotionText = "Neutral 😐"
+                points = 2
+            } else if (exp.sad > 0.5) {
+                emotionText = "Sad 😢"
+                points = 0
+            } else if (exp.angry > 0.5) {
+                emotionText = "Angry 😡"
+                points = 0
+            }
+
+            totalScore += points
+            document.getElementById('emotion').innerText = "Emotion: " + emotionText
+            document.getElementById('score').innerText = "Score: " + totalScore
+        }
+
+    }, 2000)
+})
+</script>
+
+</body>
+</html>
